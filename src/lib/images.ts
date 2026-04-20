@@ -70,7 +70,12 @@ async function buildCache(): Promise<Map<string, DriverMedia>> {
   }
 
   for (const d of byNumber.values()) {
-    if (!d.headshot_url || d.headshot_url.includes("fallback")) continue;
+    if (!d.headshot_url) continue;
+    // Note: F1 CDN URLs contain "d_driver_fallback_image.png" as a Cloudinary
+    // delivery hint — that's NOT the fallback being served, the real image
+    // path is the part after `/content/dam/`. Only reject if there's no driver
+    // path at all.
+    if (!d.headshot_url.includes("/content/dam/")) continue;
     const media: DriverMedia = {
       headshot: d.headshot_url.replace("transform/1col", "transform/2col"),
       acronym: d.name_acronym,

@@ -105,15 +105,42 @@ export async function getConstructorStandings(
 export async function getDriverSeasonStandings(driverId: string): Promise<
   { season: string; position: string; points: string; wins: string }[]
 > {
-  const data = await fetchJson<
-    ErgastResponse<{ StandingsTable: { StandingsLists: StandingsList[] } }>
-  >(`/drivers/${driverId}/driverStandings.json?limit=100`);
-  return (data.MRData.StandingsTable.StandingsLists || []).map((s) => ({
-    season: s.season,
-    position: s.DriverStandings?.[0]?.position ?? "-",
-    points: s.DriverStandings?.[0]?.points ?? "0",
-    wins: s.DriverStandings?.[0]?.wins ?? "0",
-  }));
+  // Jolpica requires season_year on the bare /drivers/{id}/driverStandings.json
+  // endpoint, so we first fetch the seasons the driver competed in and then
+  // ask for each season's standing in parallel.
+  const seasonsResp = await fetchJson<
+    ErgastResponse<{ SeasonTable: { Seasons: { season: string }[] } }>
+  >(`/drivers/${driverId}/seasons.json?limit=100`).catch(() => null);
+
+  const seasons = seasonsResp?.MRData.SeasonTable.Seasons.map((s) => s.season) ?? [];
+  if (!seasons.length) return [];
+
+  // Jolpica free tier throttles around 4 req/s — chunk to stay safely under.
+  const BATCH = 4;
+  const out: { season: string; position: string; points: string; wins: string }[] = [];
+  for (let i = 0; i < seasons.length; i += BATCH) {
+    const chunk = seasons.slice(i, i + BATCH);
+    const chunkResults = await Promise.all(
+      chunk.map(async (season) => {
+        try {
+          const data = await fetchJson<
+            ErgastResponse<{ StandingsTable: { StandingsLists: StandingsList[] } }>
+          >(`/${season}/drivers/${driverId}/driverStandings.json`, 86400);
+          const list = data.MRData.StandingsTable.StandingsLists[0];
+          const ds = list?.DriverStandings?.[0];
+          return ds
+            ? { season, position: ds.position, points: ds.points, wins: ds.wins }
+            : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    for (const r of chunkResults) if (r) out.push(r);
+    if (i + BATCH < seasons.length) await new Promise((r) => setTimeout(r, 250));
+  }
+
+  return out.sort((a, b) => parseInt(a.season, 10) - parseInt(b.season, 10));
 }
 
 // --- Drivers ---
@@ -142,7 +169,7 @@ export async function getDriver(driverId: string): Promise<Driver | null> {
 export async function getDriverResults(driverId: string, season?: string | number) {
   const path = season
     ? `/${season}/drivers/${driverId}/results.json?limit=100`
-    : `/drivers/${driverId}/results.json?limit=30`;
+    : `/drivers/${driverId}/results.json?limit=100`;
   const data = await fetchJson<
     ErgastResponse<{ RaceTable: { Races: Race[] } }>
   >(path);

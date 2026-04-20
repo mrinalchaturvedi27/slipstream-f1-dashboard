@@ -39,7 +39,12 @@ export default async function DriverDetail({ params }: { params: Promise<{ drive
     { points: 0, wins: 0, bestPos: 99 },
   );
 
-  const championships = seasonHistory.filter((s) => s.position === "1").length;
+  // Only count finalized seasons for championships — a mid-season leader
+  // hasn't won the title yet.
+  const currentYear = new Date().getFullYear();
+  const championships = seasonHistory.filter(
+    (s) => s.position === "1" && parseInt(s.season, 10) < currentYear,
+  ).length;
   const seasons = seasonHistory.length;
   const age = Math.floor((Date.now() - new Date(driver.dateOfBirth).getTime()) / (1000 * 60 * 60 * 24 * 365.25));
 
