@@ -97,6 +97,38 @@ def _is_session_live(now: dt.datetime | None = None) -> dict[str, Any]:
     return {"live": False}
 
 
+import math
+import numpy as np
+
+
+def _json_safe(v: Any) -> Any:
+    """Walk a value and replace anything JSON can't encode (NaN, NaT, numpy
+    scalars, timedeltas, timestamps) with something it can."""
+    if v is None:
+        return None
+    if isinstance(v, float):
+        return None if math.isnan(v) or math.isinf(v) else v
+    if isinstance(v, (np.floating,)):
+        f = float(v)
+        return None if math.isnan(f) or math.isinf(f) else f
+    if isinstance(v, (np.integer,)):
+        return int(v)
+    if isinstance(v, (np.bool_,)):
+        return bool(v)
+    if isinstance(v, (pd.Timestamp, pd.Timedelta)):
+        return None if pd.isna(v) else str(v)
+    if isinstance(v, dict):
+        return {k: _json_safe(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_json_safe(x) for x in v]
+    try:
+        if pd.isna(v):
+            return None
+    except (TypeError, ValueError):
+        pass
+    return v
+
+
 def _serialize_results(df: pd.DataFrame | None) -> list[dict[str, Any]]:
     if df is None or df.empty:
         return []
@@ -106,7 +138,8 @@ def _serialize_results(df: pd.DataFrame | None) -> list[dict[str, Any]]:
             df[col] = df[col].astype(str)
         elif pd.api.types.is_timedelta64_dtype(df[col]):
             df[col] = df[col].astype(str)
-    return df.where(pd.notna(df), None).to_dict(orient="records")
+    records = df.where(pd.notna(df), None).to_dict(orient="records")
+    return [_json_safe(r) for r in records]
 
 
 def _session_payload(session: fastf1.core.Session) -> dict[str, Any]:
