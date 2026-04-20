@@ -7,7 +7,8 @@ import { getCurrentSchedule } from "@/lib/api";
 import { teamFor, flagFor } from "@/lib/teams";
 import { Countdown } from "@/components/ui/countdown";
 import { formatDate, formatTime, parseSessionDate } from "@/lib/utils";
-import { Radio, AlertTriangle, Wind, Droplets, Thermometer, Activity } from "lucide-react";
+import { Radio, Wind, Droplets, Thermometer, Activity } from "lucide-react";
+import { SidecarOfflinePanel } from "@/components/live/sidecar-offline";
 
 export const revalidate = 15;
 
@@ -76,25 +77,7 @@ export default async function LivePage() {
       </PageHeader>
 
       <div className="px-4 md:px-8 py-8 max-w-[1500px] mx-auto space-y-8">
-        {!available && (
-          <div className="panel p-6 border-[var(--accent)]/40">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-[var(--accent)] shrink-0 mt-0.5" />
-              <div className="space-y-2 flex-1">
-                <h3 className="font-bold text-white">FastF1 sidecar not running</h3>
-                <p className="text-sm text-[var(--muted)]">
-                  The Python sidecar (FastF1) powers this page. Start it with:
-                </p>
-                <pre className="bg-[var(--background)] border border-[var(--border)] rounded-md p-3 text-xs f1-number overflow-x-auto">
-                  <code>cd sidecar && pip install -r requirements.txt && uvicorn main:app --port 8000</code>
-                </pre>
-                <p className="text-xs text-[var(--muted)]">
-                  See <code className="text-white">sidecar/README.md</code> for details.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
+        {!available && <SidecarOfflinePanel />}
 
         {/* Next session countdown */}
         {nextSession && (

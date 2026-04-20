@@ -11,30 +11,24 @@ A comprehensive, live, beautifully dark Formula 1 dashboard. Built with Next.js 
 ## One-command boot
 
 ```bash
-npm run setup     # installs Node deps + creates sidecar venv + installs Python deps
-npm run dev:all   # runs Next.js (:3000) and the FastF1 sidecar (:8000) together
+npm install
+npm run dev
 ```
 
 Then open **http://localhost:3000**.
 
-If you only want the Next.js app (no live page data), `npm run dev` is enough — the Live page degrades gracefully with a clear "sidecar offline" message.
+`npm run dev` runs Next.js (:3000) **and** the FastF1 sidecar (:8000) concurrently. The sidecar auto-bootstraps on first launch — it creates its Python `.venv` and installs requirements (FastF1 + FastAPI + pandas + numpy, ~30–60s the first time only). The `/live` page shows a live "booting" indicator that auto-refreshes when the sidecar comes up.
 
-## Manual setup (if you prefer)
+Requires Python 3 on your PATH. If Python isn't available, Next.js still runs — only `/live` depends on the sidecar.
+
+## Alternate flags
 
 ```bash
-# Next.js
-npm install
-npm run dev                     # :3000
-
-# Sidecar (separate terminal)
-cd sidecar
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --port 8000    # :8000
+npm run dev:web-only    # just Next.js, no sidecar
+npm run dev:sidecar     # just the sidecar (for debugging)
 ```
 
-Then add `SIDECAR_URL=http://localhost:8000` to `.env.local` (or copy `.env.local.example`).
+Override the sidecar port via `SIDECAR_PORT=8001 npm run dev`. Point the Next app at a different sidecar URL via `SIDECAR_URL=http://host:8000` in `.env.local`.
 
 ## Pages
 
