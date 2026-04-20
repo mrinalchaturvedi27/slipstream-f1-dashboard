@@ -4,7 +4,7 @@ import { flagFor } from "@/lib/teams";
 import { PageHeader } from "@/components/ui/section";
 import { Badge } from "@/components/ui/badge";
 import { Countdown } from "@/components/ui/countdown";
-import { formatDate, formatTime, parseSessionDate, sessionISO } from "@/lib/utils";
+import { formatDate, formatTime, parseSessionDate, sessionISO, nextRace } from "@/lib/utils";
 import { Zap, MapPin, Calendar, ChevronRight } from "lucide-react";
 
 export const revalidate = 600;
@@ -19,10 +19,7 @@ export default async function SchedulePage() {
     return t && t.getTime() < now;
   }).length;
 
-  const next = schedule.find((r) => {
-    const t = parseSessionDate(r.date, r.time);
-    return t && t.getTime() > now;
-  });
+  const next = nextRace(schedule, now);
 
   return (
     <>

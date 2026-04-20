@@ -6,39 +6,38 @@ import { sidecar } from "@/lib/sidecar";
 import { getCurrentSchedule } from "@/lib/api";
 import { teamFor, flagFor } from "@/lib/teams";
 import { Countdown } from "@/components/ui/countdown";
-import { formatDate, formatTime, parseSessionDate, sessionISO } from "@/lib/utils";
+import { formatDate, formatTime, sessionISO, nextRace } from "@/lib/utils";
 import { Radio, Wind, Droplets, Thermometer, Activity } from "lucide-react";
 import { SidecarOfflinePanel } from "@/components/live/sidecar-offline";
 
 export const revalidate = 15;
 
 export default async function LivePage() {
-  const available = await sidecar.available();
+  // Fan out all calls in parallel and derive availability from the results
+  // instead of paying an extra sequential /health round-trip.
   const [status, latest, schedule] = await Promise.all([
-    available ? sidecar.liveStatus().catch(() => null) : null,
-    available ? sidecar.latestSession().catch(() => null) : null,
+    sidecar.liveStatus().catch(() => null),
+    sidecar.latestSession().catch(() => null),
     getCurrentSchedule().catch(() => []),
   ]);
+  const available = status !== null || latest !== null;
 
   const now = Date.now();
-  const nextRace = schedule.find((r) => {
-    const t = parseSessionDate(r.date, r.time);
-    return t && t.getTime() > now;
-  });
+  const nextRaceEntry = nextRace(schedule, now);
   const nextSession = (() => {
-    if (!nextRace) return null;
+    if (!nextRaceEntry) return null;
     const cands: { name: string; iso: string }[] = [];
     const push = (name: string, s?: { date: string; time?: string }) => {
       const iso = sessionISO(s?.date, s?.time);
       if (iso) cands.push({ name, iso });
     };
-    push("Practice 1", nextRace.FirstPractice);
-    push("Practice 2", nextRace.SecondPractice);
-    push("Practice 3", nextRace.ThirdPractice);
-    push("Sprint Quali", nextRace.SprintQualifying);
-    push("Sprint", nextRace.Sprint);
-    push("Qualifying", nextRace.Qualifying);
-    push("Race", { date: nextRace.date, time: nextRace.time });
+    push("Practice 1", nextRaceEntry.FirstPractice);
+    push("Practice 2", nextRaceEntry.SecondPractice);
+    push("Practice 3", nextRaceEntry.ThirdPractice);
+    push("Sprint Quali", nextRaceEntry.SprintQualifying);
+    push("Sprint", nextRaceEntry.Sprint);
+    push("Qualifying", nextRaceEntry.Qualifying);
+    push("Race", { date: nextRaceEntry.date, time: nextRaceEntry.time });
     const future = cands
       .map((c) => ({ ...c, t: new Date(c.iso).getTime() }))
       .filter((c) => c.t > now)
@@ -90,10 +89,10 @@ export default async function LivePage() {
                   Next live session
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
-                  <span className="text-2xl">{flagFor(nextRace!.Circuit.Location.country)}</span>
+                  <span className="text-2xl">{flagFor(nextRaceEntry!.Circuit.Location.country)}</span>
                   <div>
                     <div className="font-[family-name:var(--font-display)] text-xl md:text-2xl font-black text-white">
-                      {nextRace!.raceName} · {nextSession.name}
+                      {nextRaceEntry!.raceName} · {nextSession.name}
                     </div>
                     <div className="text-xs text-[var(--muted)] f1-number">
                       {formatDate(nextSession.iso)} · {formatTime(nextSession.iso)} UTC

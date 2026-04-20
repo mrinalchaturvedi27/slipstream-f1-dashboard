@@ -22,15 +22,19 @@ export default async function RaceDetail({
   params: Promise<{ season: string; round: string }>;
 }) {
   const { season, round } = await params;
-  const [race, quali, sprint, schedule] = await Promise.all([
+  const [race, quali, sprint] = await Promise.all([
     getRaceResults(season, round).catch(() => null),
     getQualifyingResults(season, round).catch(() => null),
     getSprintResults(season, round).catch(() => null),
-    getSeasonSchedule(season).catch(() => []),
   ]);
 
-  const scheduled = schedule.find((r) => r.round === String(round));
-  const meta = race ?? quali ?? sprint ?? scheduled;
+  // Future rounds have no results yet — fall back to schedule metadata so we
+  // can still render the event header + "Results pending" panel.
+  let meta = race ?? quali ?? sprint;
+  if (!meta) {
+    const schedule = await getSeasonSchedule(season).catch(() => []);
+    meta = schedule.find((r) => r.round === String(round));
+  }
   if (!meta) notFound();
 
   const raceTime = parseSessionDate(meta.date, meta.time);

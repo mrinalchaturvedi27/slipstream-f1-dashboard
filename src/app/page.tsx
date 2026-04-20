@@ -17,7 +17,7 @@ import { PositionPill } from "@/components/ui/position-pill";
 import { CircuitChip } from "@/components/ui/circuit-icon";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight, Clock, MapPin, Trophy, Zap } from "lucide-react";
-import { formatDate, formatTime, parseSessionDate, sessionISO } from "@/lib/utils";
+import { formatDate, formatTime, parseSessionDate, sessionISO, nextRace } from "@/lib/utils";
 
 export const revalidate = 600;
 
@@ -36,10 +36,7 @@ export default async function Home() {
   const media = await getDriverMediaBulk(driverIds).catch(() => ({} as Record<string, null>));
 
   const now = Date.now();
-  const next = schedule.find((r) => {
-    const t = parseSessionDate(r.date, r.time);
-    return t && t.getTime() > now;
-  });
+  const next = nextRace(schedule, now);
   const lastDone = [...schedule].reverse().find((r) => {
     const t = parseSessionDate(r.date, r.time);
     return t && t.getTime() < now;
@@ -318,7 +315,7 @@ export default async function Home() {
             {schedule
               .filter((r) => {
                 const t = parseSessionDate(r.date, r.time);
-                return t && t.getTime() > now;
+                return !!t && t.getTime() > now;
               })
               .slice(0, 4)
               .map((r) => (

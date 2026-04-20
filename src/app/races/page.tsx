@@ -3,23 +3,14 @@ import { getCurrentSchedule } from "@/lib/api";
 import { flagFor } from "@/lib/teams";
 import { PageHeader } from "@/components/ui/section";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, parseSessionDate } from "@/lib/utils";
+import { formatDate, partitionSchedule } from "@/lib/utils";
 import { ChevronRight, Zap } from "lucide-react";
 
 export const revalidate = 600;
 
 export default async function RacesPage() {
   const schedule = await getCurrentSchedule();
-  const now = Date.now();
-
-  const completed = schedule.filter((r) => {
-    const t = parseSessionDate(r.date, r.time);
-    return t && t.getTime() < now;
-  });
-  const upcoming = schedule.filter((r) => {
-    const t = parseSessionDate(r.date, r.time);
-    return t && t.getTime() >= now;
-  });
+  const { completed, upcoming } = partitionSchedule(schedule);
 
   return (
     <>

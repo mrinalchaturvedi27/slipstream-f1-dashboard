@@ -1,6 +1,6 @@
 import { getDriverStandings, getLastRaceResults, getCurrentSchedule } from "@/lib/api";
 import { teamFor, flagFor } from "@/lib/teams";
-import { sessionISO } from "@/lib/utils";
+import { nextRace } from "@/lib/utils";
 
 export async function Ticker() {
   const [standingsList, last, schedule] = await Promise.all([
@@ -32,11 +32,7 @@ export async function Ticker() {
     }
   }
 
-  const now = Date.now();
-  const next = schedule.find((r) => {
-    const iso = sessionISO(r.date, r.time);
-    return iso ? new Date(iso).getTime() > now : false;
-  });
+  const next = nextRace(schedule);
   if (next) {
     items.push({
       label: `${flagFor(next.Circuit.Location.country)} NEXT`,

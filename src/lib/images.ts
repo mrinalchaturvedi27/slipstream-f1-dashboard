@@ -35,25 +35,22 @@ function norm(s: string) {
 let _cache: { built: number; byId: Map<string, DriverMedia> } | null = null;
 
 async function fetchOpenF1Drivers(): Promise<OpenF1Driver[]> {
-  // Recent sessions — we pull a few session_keys to cover different line-ups.
-  // "latest" gives us the most recent, and year queries fill in others.
+  // "latest" gives us the most recent session; year queries fill in older
+  // line-ups so we still have headshots for drivers who left mid-season.
+  const year = new Date().getFullYear();
   const urls = [
     "https://api.openf1.org/v1/drivers?session_key=latest",
-    `https://api.openf1.org/v1/drivers?year=${new Date().getFullYear()}`,
-    `https://api.openf1.org/v1/drivers?year=${new Date().getFullYear() - 1}`,
+    `https://api.openf1.org/v1/drivers?year=${year}`,
+    `https://api.openf1.org/v1/drivers?year=${year - 1}`,
   ];
-  const results: OpenF1Driver[] = [];
-  for (const url of urls) {
-    try {
+  const settled = await Promise.allSettled(
+    urls.map(async (url) => {
       const res = await fetch(url, { next: { revalidate: 86400 } });
-      if (!res.ok) continue;
-      const data = (await res.json()) as OpenF1Driver[];
-      results.push(...data);
-    } catch {
-      continue;
-    }
-  }
-  return results;
+      if (!res.ok) throw new Error(`openf1 ${res.status}`);
+      return (await res.json()) as OpenF1Driver[];
+    }),
+  );
+  return settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
 }
 
 async function buildCache(): Promise<Map<string, DriverMedia>> {

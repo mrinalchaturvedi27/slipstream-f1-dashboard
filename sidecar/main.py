@@ -24,12 +24,14 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import logging
+import math
 import os
 import threading
 from contextlib import asynccontextmanager
 from typing import Any
 
 import fastf1
+import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -97,23 +99,20 @@ def _is_session_live(now: dt.datetime | None = None) -> dict[str, Any]:
     return {"live": False}
 
 
-import math
-import numpy as np
-
-
+# JSON can't encode NaN/Inf floats, NaT, numpy scalars, or pandas Timestamps.
+# One walker handles all of them; pandas' df.where(notna) would miss numpy
+# scalars and Timestamps, so we don't pre-filter — _json_safe is enough.
 def _json_safe(v: Any) -> Any:
-    """Walk a value and replace anything JSON can't encode (NaN, NaT, numpy
-    scalars, timedeltas, timestamps) with something it can."""
     if v is None:
         return None
     if isinstance(v, float):
         return None if math.isnan(v) or math.isinf(v) else v
-    if isinstance(v, (np.floating,)):
+    if isinstance(v, np.floating):
         f = float(v)
         return None if math.isnan(f) or math.isinf(f) else f
-    if isinstance(v, (np.integer,)):
+    if isinstance(v, np.integer):
         return int(v)
-    if isinstance(v, (np.bool_,)):
+    if isinstance(v, np.bool_):
         return bool(v)
     if isinstance(v, (pd.Timestamp, pd.Timedelta)):
         return None if pd.isna(v) else str(v)
@@ -138,8 +137,7 @@ def _serialize_results(df: pd.DataFrame | None) -> list[dict[str, Any]]:
             df[col] = df[col].astype(str)
         elif pd.api.types.is_timedelta64_dtype(df[col]):
             df[col] = df[col].astype(str)
-    records = df.where(pd.notna(df), None).to_dict(orient="records")
-    return [_json_safe(r) for r in records]
+    return [_json_safe(r) for r in df.to_dict(orient="records")]
 
 
 def _session_payload(session: fastf1.core.Session) -> dict[str, Any]:
@@ -167,9 +165,9 @@ def _session_payload(session: fastf1.core.Session) -> dict[str, Any]:
         "session_name": getattr(session, "name", None),
         "date": str(getattr(session, "date", None)),
         "results": results,
-        "laps": laps[-500:],  # cap
+        "laps": laps[-500:],
         "weather": weather[-100:],
-        "messages": messages[-200:],
+        "messages": messages[-50:],
     }
 
 

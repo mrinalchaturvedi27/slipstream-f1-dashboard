@@ -115,29 +115,26 @@ export async function getDriverSeasonStandings(driverId: string): Promise<
   const seasons = seasonsResp?.MRData.SeasonTable.Seasons.map((s) => s.season) ?? [];
   if (!seasons.length) return [];
 
-  // Jolpica free tier throttles around 4 req/s — chunk to stay safely under.
+  // Jolpica throttles around 4 req/s; Next caches each season for 24h so
+  // cold render pays ~5 round-trips for a 20-season driver, warm renders
+  // pay zero. No extra setTimeout needed — the concurrency of 4 is the cap.
   const BATCH = 4;
   const out: { season: string; position: string; points: string; wins: string }[] = [];
   for (let i = 0; i < seasons.length; i += BATCH) {
-    const chunk = seasons.slice(i, i + BATCH);
     const chunkResults = await Promise.all(
-      chunk.map(async (season) => {
+      seasons.slice(i, i + BATCH).map(async (season) => {
         try {
           const data = await fetchJson<
             ErgastResponse<{ StandingsTable: { StandingsLists: StandingsList[] } }>
           >(`/${season}/drivers/${driverId}/driverStandings.json`, 86400);
-          const list = data.MRData.StandingsTable.StandingsLists[0];
-          const ds = list?.DriverStandings?.[0];
-          return ds
-            ? { season, position: ds.position, points: ds.points, wins: ds.wins }
-            : null;
+          const ds = data.MRData.StandingsTable.StandingsLists[0]?.DriverStandings?.[0];
+          return ds ? { season, position: ds.position, points: ds.points, wins: ds.wins } : null;
         } catch {
           return null;
         }
       }),
     );
     for (const r of chunkResults) if (r) out.push(r);
-    if (i + BATCH < seasons.length) await new Promise((r) => setTimeout(r, 250));
   }
 
   return out.sort((a, b) => parseInt(a.season, 10) - parseInt(b.season, 10));

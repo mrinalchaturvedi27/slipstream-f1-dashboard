@@ -30,6 +30,7 @@ export function ordinal(n: number) {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
+// Jolpica's `time` field already ends in "Z" — don't append another.
 export function parseSessionDate(date?: string, time?: string) {
   if (!date) return null;
   const iso = time ? `${date}T${time}` : `${date}T00:00:00Z`;
@@ -37,13 +38,26 @@ export function parseSessionDate(date?: string, time?: string) {
   return isNaN(d.getTime()) ? null : d;
 }
 
-/** Build a race/session ISO timestamp. Handles Jolpica's `time` field which
- *  already includes the trailing "Z" — appending another would produce "ZZ"
- *  and a NaN Date. Returns null if the date is missing. */
 export function sessionISO(date?: string, time?: string): string | null {
-  if (!date) return null;
-  if (!time) return `${date}T00:00:00Z`;
-  // Normalize: strip one trailing Z (if any), re-add exactly one.
-  const t = time.endsWith("Z") ? time.slice(0, -1) : time;
-  return `${date}T${t}Z`;
+  return parseSessionDate(date, time)?.toISOString() ?? null;
+}
+
+type RaceLike = { date: string; time?: string };
+
+export function nextRace<T extends RaceLike>(schedule: T[], now = Date.now()): T | undefined {
+  return schedule.find((r) => {
+    const t = parseSessionDate(r.date, r.time);
+    return !!t && t.getTime() > now;
+  });
+}
+
+export function partitionSchedule<T extends RaceLike>(schedule: T[], now = Date.now()) {
+  const completed: T[] = [];
+  const upcoming: T[] = [];
+  for (const r of schedule) {
+    const t = parseSessionDate(r.date, r.time);
+    if (t && t.getTime() >= now) upcoming.push(r);
+    else completed.push(r);
+  }
+  return { completed, upcoming };
 }

@@ -15,7 +15,7 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { delimiter, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 
@@ -30,8 +30,9 @@ const BIN = IS_WIN ? "Scripts" : "bin";
 const VENV_PY = join(VENV, BIN, IS_WIN ? "python.exe" : "python");
 const VENV_UVICORN = join(VENV, BIN, IS_WIN ? "uvicorn.exe" : "uvicorn");
 
-// Augment PATH so we can find uv installed via its installer (~/.local/bin).
-process.env.PATH = `${join(homedir(), ".local", "bin")}:${process.env.PATH || ""}`;
+// uv's installer drops the binary in ~/.local/bin; shells don't always have
+// that on PATH in non-interactive subprocesses.
+process.env.PATH = `${join(homedir(), ".local", "bin")}${delimiter}${process.env.PATH || ""}`;
 
 const log = (m) => process.stdout.write(`[sidecar] ${m}\n`);
 const warn = (m) => process.stderr.write(`[sidecar] ${m}\n`);
@@ -101,17 +102,21 @@ function bootstrapVenv() {
   if (tryVirtualenvViaUserPip(py)) return true;
 
   const ver = pythonShortVer(py);
-  warn("");
-  warn("✖ Could not create the Python venv automatically.");
-  warn("");
-  warn("  Easiest fix: install uv (fast, no sudo needed)");
-  warn("    curl -LsSf https://astral.sh/uv/install.sh | sh");
-  warn("    npm run dev    # try again — uv handles everything");
-  warn("");
-  warn("  Or, on Debian/Ubuntu, install the venv apt package:");
-  warn(`    sudo apt install python${ver}-venv`);
-  warn("");
-  warn("  Next.js will keep running. The /live page is the only thing that needs the sidecar.");
+  warn(
+    [
+      "",
+      "✖ Could not create the Python venv automatically.",
+      "",
+      "  Easiest fix: install uv (fast, no sudo needed)",
+      "    curl -LsSf https://astral.sh/uv/install.sh | sh",
+      "    npm run dev    # try again — uv handles everything",
+      "",
+      "  Or, on Debian/Ubuntu, install the venv apt package:",
+      `    sudo apt install python${ver}-venv`,
+      "",
+      "  Next.js will keep running. The /live page is the only thing that needs the sidecar.",
+    ].join("\n"),
+  );
   return false;
 }
 
