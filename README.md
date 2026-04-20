@@ -85,6 +85,63 @@ dashboard/
 - **Radix primitives** for accessible interactions
 - **Inter** / **JetBrains Mono** / **Orbitron** — readability + monospace for timing + F1-esque display face
 
+## Deploying end-to-end
+
+The architecture is deliberately split — **Vercel for the Next.js app** (native SSR, free) and **Fly.io for the Python sidecar** (tiny Docker image, scale-to-zero to minimise cost).
+
+### 1. Deploy the sidecar to Fly.io
+
+```bash
+# One-time: install flyctl and sign in (opens a browser)
+curl -L https://fly.io/install.sh | sh
+export FLYCTL_INSTALL="$HOME/.fly"
+export PATH="$FLYCTL_INSTALL/bin:$PATH"
+flyctl auth login
+
+# Deploy
+cd sidecar
+flyctl launch --no-deploy --copy-config   # reads fly.toml, may prompt to rename if taken
+flyctl deploy
+flyctl status                             # prints the https URL, e.g. https://slipstream-f1-sidecar.fly.dev
+```
+
+Sanity check it:
+
+```bash
+curl https://<your-app>.fly.dev/health
+# → {"ok": true, "time": "..."}
+```
+
+Fly's `auto_stop_machines` keeps costs near zero when idle; the first `/live` hit wakes the VM in ~2s.
+
+### 2. Deploy the Next app to Vercel
+
+Easiest — from the Vercel dashboard:
+
+1. https://vercel.com/new → import `mrinalchaturvedi27/slipstream-f1-dashboard`
+2. Framework preset: **Next.js** (auto-detected)
+3. Environment Variables → add **`SIDECAR_URL`** = `https://<your-fly-app>.fly.dev`
+4. Deploy
+
+CLI alternative:
+
+```bash
+npm i -g vercel
+vercel login
+vercel env add SIDECAR_URL production     # paste the Fly URL
+vercel --prod
+```
+
+### 3. Verify
+
+- Open the Vercel URL — every page should render live data.
+- `/live` should show the most recent FastF1 session (and, during an active race weekend, live timing).
+- Every server component fetches data server-side, so the browser never calls the Fly sidecar directly — no CORS config needed.
+
+### Ongoing
+
+Pushing to `main` auto-deploys Vercel. To ship sidecar updates: `cd sidecar && flyctl deploy`.
+
 ## Commits
 
 This repo commits under author `mrinal chaturvedi <mrinalchaturvedi27@users.noreply.github.com>`.

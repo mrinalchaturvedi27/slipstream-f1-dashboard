@@ -35,7 +35,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 # --- FastF1 setup ---
-CACHE_DIR = os.path.join(os.path.dirname(__file__), ".fastf1_cache")
+CACHE_DIR = os.environ.get("FASTF1_CACHE") or os.path.join(os.path.dirname(__file__), ".fastf1_cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 fastf1.Cache.enable_cache(CACHE_DIR)
 

@@ -1,0 +1,6 @@
+sidecar
+scripts
+*.tar.gz
+*.zip
+dist
+.fastf1_cache

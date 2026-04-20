@@ -1,0 +1,9 @@
+.venv
+__pycache__
+*.pyc
+.fastf1_cache
+.env
+.env.*
+.pytest_cache
+.mypy_cache
+.ruff_cache
