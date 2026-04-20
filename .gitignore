@@ -44,3 +44,5 @@ node_modules/
 .env.local
 sidecar/.venv/
 sidecar/.fastf1_cache/
+**/__pycache__/
+*.pyc
