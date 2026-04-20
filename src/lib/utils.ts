@@ -36,3 +36,14 @@ export function parseSessionDate(date?: string, time?: string) {
   const d = new Date(iso);
   return isNaN(d.getTime()) ? null : d;
 }
+
+/** Build a race/session ISO timestamp. Handles Jolpica's `time` field which
+ *  already includes the trailing "Z" — appending another would produce "ZZ"
+ *  and a NaN Date. Returns null if the date is missing. */
+export function sessionISO(date?: string, time?: string): string | null {
+  if (!date) return null;
+  if (!time) return `${date}T00:00:00Z`;
+  // Normalize: strip one trailing Z (if any), re-add exactly one.
+  const t = time.endsWith("Z") ? time.slice(0, -1) : time;
+  return `${date}T${t}Z`;
+}

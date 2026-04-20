@@ -4,7 +4,7 @@ import { flagFor } from "@/lib/teams";
 import { PageHeader } from "@/components/ui/section";
 import { Badge } from "@/components/ui/badge";
 import { Countdown } from "@/components/ui/countdown";
-import { formatDate, formatTime, parseSessionDate } from "@/lib/utils";
+import { formatDate, formatTime, parseSessionDate, sessionISO } from "@/lib/utils";
 import { Zap, MapPin, Calendar, ChevronRight } from "lucide-react";
 
 export const revalidate = 600;
@@ -36,7 +36,7 @@ export default async function SchedulePage() {
             <div className="text-[10px] uppercase tracking-[0.25em] text-[var(--muted)] mb-1">
               Next: {next.raceName.replace(" Grand Prix", " GP")}
             </div>
-            <Countdown targetISO={`${next.date}T${next.time ?? "00:00:00"}Z`} />
+            <Countdown targetISO={sessionISO(next.date, next.time)!} />
           </div>
         )}
       </PageHeader>

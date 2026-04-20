@@ -17,7 +17,7 @@ import { PositionPill } from "@/components/ui/position-pill";
 import { CircuitChip } from "@/components/ui/circuit-icon";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight, Clock, MapPin, Trophy, Zap } from "lucide-react";
-import { formatDate, formatTime, parseSessionDate } from "@/lib/utils";
+import { formatDate, formatTime, parseSessionDate, sessionISO } from "@/lib/utils";
 
 export const revalidate = 600;
 
@@ -92,7 +92,7 @@ export default async function Home() {
                 </div>
               </div>
 
-              <Countdown targetISO={`${next.date}T${next.time ?? "00:00:00"}Z`} />
+              <Countdown targetISO={sessionISO(next.date, next.time)!} />
 
               <div className="flex gap-3 pt-1">
                 <Link

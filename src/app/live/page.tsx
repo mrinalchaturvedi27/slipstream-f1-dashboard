@@ -6,7 +6,7 @@ import { sidecar } from "@/lib/sidecar";
 import { getCurrentSchedule } from "@/lib/api";
 import { teamFor, flagFor } from "@/lib/teams";
 import { Countdown } from "@/components/ui/countdown";
-import { formatDate, formatTime, parseSessionDate } from "@/lib/utils";
+import { formatDate, formatTime, parseSessionDate, sessionISO } from "@/lib/utils";
 import { Radio, Wind, Droplets, Thermometer, Activity } from "lucide-react";
 import { SidecarOfflinePanel } from "@/components/live/sidecar-offline";
 
@@ -29,7 +29,8 @@ export default async function LivePage() {
     if (!nextRace) return null;
     const cands: { name: string; iso: string }[] = [];
     const push = (name: string, s?: { date: string; time?: string }) => {
-      if (s?.date) cands.push({ name, iso: `${s.date}T${s.time ?? "00:00:00"}Z` });
+      const iso = sessionISO(s?.date, s?.time);
+      if (iso) cands.push({ name, iso });
     };
     push("Practice 1", nextRace.FirstPractice);
     push("Practice 2", nextRace.SecondPractice);
