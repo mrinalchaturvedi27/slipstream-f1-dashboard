@@ -4,6 +4,7 @@ import {
   getRaceResults,
   getQualifyingResults,
   getSprintResults,
+  getSeasonSchedule,
 } from "@/lib/api";
 import { teamFor, flagFor } from "@/lib/teams";
 import { PageHeader } from "@/components/ui/section";
@@ -21,17 +22,16 @@ export default async function RaceDetail({
   params: Promise<{ season: string; round: string }>;
 }) {
   const { season, round } = await params;
-  const [race, quali, sprint] = await Promise.all([
+  const [race, quali, sprint, schedule] = await Promise.all([
     getRaceResults(season, round).catch(() => null),
     getQualifyingResults(season, round).catch(() => null),
     getSprintResults(season, round).catch(() => null),
+    getSeasonSchedule(season).catch(() => []),
   ]);
 
-  const meta = race ?? quali ?? sprint;
-  if (!meta) {
-    // If no session has happened, the schedule entry might still exist
-    notFound();
-  }
+  const scheduled = schedule.find((r) => r.round === String(round));
+  const meta = race ?? quali ?? sprint ?? scheduled;
+  if (!meta) notFound();
 
   const raceTime = parseSessionDate(meta.date, meta.time);
   const isFuture = raceTime && raceTime.getTime() > Date.now();
