@@ -1,4 +1,4 @@
-# BOX BOX — F1 Command Center
+# SLIPSTREAM — F1 Command Center
 
 A comprehensive, live, beautifully dark Formula 1 dashboard. Built with Next.js 15, TypeScript, Tailwind, and a Python (FastF1) sidecar for live-timing data.
 

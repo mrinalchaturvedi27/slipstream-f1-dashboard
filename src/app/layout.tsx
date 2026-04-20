@@ -10,7 +10,7 @@ const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"], displ
 const display = Orbitron({ variable: "--font-display", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "BOX BOX — F1 Command Center",
+  title: "SLIPSTREAM — F1 Command Center",
   description: "A live, comprehensive Formula 1 dashboard. Standings, schedule, historicals, news.",
 };
 
@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Ticker />
             <main className="flex-1 min-w-0">{children}</main>
             <footer className="border-t border-[var(--border)] px-6 py-4 text-xs text-[var(--muted)] flex justify-between flex-wrap gap-2">
-              <span>BOX BOX · F1 Command Center</span>
+              <span>SLIPSTREAM · F1 Command Center</span>
               <span>Data: Jolpica (Ergast) · OpenF1 · Autosport RSS</span>
             </footer>
           </div>

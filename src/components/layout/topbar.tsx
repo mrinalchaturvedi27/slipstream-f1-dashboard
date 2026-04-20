@@ -51,9 +51,9 @@ export function TopBar() {
         >
           <Menu className="w-5 h-5" />
         </button>
-        <Link href="/" className="lg:hidden flex items-center gap-2 font-[family-name:var(--font-display)] font-black tracking-widest text-sm">
-          <span className="w-7 h-7 rounded bg-[var(--accent)] flex items-center justify-center text-white text-xs">F1</span>
-          BOX BOX
+        <Link href="/" className="lg:hidden flex items-center gap-2 font-[family-name:var(--font-display)] font-black tracking-[0.2em] text-sm">
+          <span className="w-7 h-7 rounded bg-[var(--accent)] flex items-center justify-center text-white text-sm leading-none">≫</span>
+          SLIPSTREAM
         </Link>
         <div className="hidden lg:flex items-center gap-2">
           <span className="text-xs uppercase tracking-[0.25em] text-[var(--muted)]">Now viewing</span>

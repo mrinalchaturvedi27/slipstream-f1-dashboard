@@ -1,5 +1,5 @@
 """
-FastF1 sidecar for the BOX BOX F1 dashboard.
+FastF1 sidecar for the SLIPSTREAM F1 dashboard.
 
 Provides:
 - GET /health                     liveness
@@ -151,7 +151,7 @@ async def lifespan(app: FastAPI):
         pass
 
 
-app = FastAPI(title="F1 Dashboard Sidecar", lifespan=lifespan)
+app = FastAPI(title="SLIPSTREAM Sidecar", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 

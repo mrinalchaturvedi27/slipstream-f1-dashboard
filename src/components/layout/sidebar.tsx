@@ -32,12 +32,12 @@ export function Sidebar() {
       <div className="p-5 border-b border-[var(--border)]">
         <Link href="/" className="flex items-center gap-3 group">
           <div className="relative w-10 h-10 rounded-lg bg-[var(--accent)] flex items-center justify-center overflow-hidden shadow-[0_0_30px_rgba(225,6,0,0.5)] group-hover:shadow-[0_0_40px_rgba(225,6,0,0.8)] transition-shadow">
-            <span className="font-[family-name:var(--font-display)] text-white text-xl font-black tracking-tighter">F1</span>
+            <span className="font-[family-name:var(--font-display)] text-white text-xl font-black tracking-tighter leading-none">≫</span>
             <div className="absolute inset-0 racing-stripe opacity-50" />
           </div>
           <div className="flex flex-col leading-tight">
-            <span className="font-[family-name:var(--font-display)] text-[15px] font-black tracking-widest">BOX BOX</span>
-            <span className="text-[10px] text-[var(--muted)] tracking-[0.2em] uppercase">Command Center</span>
+            <span className="font-[family-name:var(--font-display)] text-[14px] font-black tracking-[0.25em]">SLIPSTREAM</span>
+            <span className="text-[10px] text-[var(--muted)] tracking-[0.2em] uppercase">F1 Command Center</span>
           </div>
         </Link>
       </div>
